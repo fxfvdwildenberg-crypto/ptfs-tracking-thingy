@@ -20,3 +20,15 @@ Start in OBS **Virtual Camera**. Selecteer daarna OBS Virtual Camera in de app e
 
 ## Techniek
 Electron, Vite, React, Tesseract.js, HTML/CSS/SVG.
+
+## Live dashboard op je telefoon
+
+Er is nu ook een Vercel-webapp in `web/`. Zie [LIVE-DASHBOARD-SETUP.md](LIVE-DASHBOARD-SETUP.md).
+
+1. Maak een Supabase-project en zorg dat Realtime aan staat.
+2. Zet in de root van dit project lokaal `VITE_SUPABASE_URL` en `VITE_SUPABASE_ANON_KEY` in een `.env` bestand (kopieer `.env.example`). Gebruik uitsluitend de anon/publishable key.
+3. Start de desktopapp opnieuw met `npm run dev`.
+4. Deploy `web/` op Vercel met Root Directory `web` en dezelfde twee environment variables.
+5. In de desktopapp klik je op **Maak telefooncode**. Open de Vercel-site op je telefoon en voer de 8 cijfers in.
+
+De telefoonpagina toont momenteel de OCR-waarden voor IAS, altitude en heading. Pitch/roll worden nog niet uitgelezen.

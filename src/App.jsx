@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import PFD from './PFD.jsx';
 import { Camera, Settings2, Power, ScanLine } from 'lucide-react';
 import { createWorker } from 'tesseract.js';
 import { createClient } from '@supabase/supabase-js';
@@ -13,27 +14,6 @@ const parseNumber = (s) => {
   const match = String(s).replace(/[OQ]/g, '0').replace(/[Il]/g, '1').match(/\d{2,5}/);
   return match ? Number(match[0]) : null;
 };
-
-function Tape({ label, value, unit, side }) {
-  return <section className={`tape ${side}`}>
-    <div className="tape-label">{label}</div>
-    <div className="ticks">{[-2,-1,0,1,2].map((n) => <div className="tick" key={n}><span>{value == null ? '---' : String(Math.max(0, value + n * (label === 'ALTITUDE' ? 100 : 10))).padStart(label === 'ALTITUDE' ? 5 : 3, '0')}</span><i/></div>)}</div>
-    <div className="readout"><b>{value == null ? '---' : String(value).padStart(label === 'ALTITUDE' ? 5 : 3, '0')}</b><small>{unit}</small></div>
-  </section>;
-}
-function PFD({ data, live }) {
-  return <div className="pfd">
-    <div className="pfd-header"><b>ATC365</b><span>A320 PRIMARY FLIGHT DISPLAY</span><em className={live ? 'live' : ''}>{live ? 'LIVE INPUT' : 'STANDBY'}</em></div>
-    <Tape label="SPEED" value={data.speed} unit="KT" side="left"/>
-    <Tape label="ALTITUDE" value={data.altitude} unit="FT" side="right"/>
-    <div className="attitude"><div className="sky"/><div className="earth"/><div className="horizon"/>
-      <svg viewBox="0 0 300 90" className="aircraft" aria-label="Aircraft reference"><path d="M150 8 L155 39 L264 55 L264 65 L157 57 L160 78 L184 83 L184 88 L150 82 L116 88 L116 83 L140 78 L143 57 L36 65 L36 55 L145 39 Z" fill="#f2d34f" stroke="#111" strokeWidth="2"/></svg>
-      <span className="attitude-note">PITCH / ROLL NOT YET DECODED</span>
-    </div>
-    <div className="heading"><span>HEADING</span><div className="heading-strip">{[-3,-2,-1,0,1,2,3].map(n=><b key={n}>{data.heading == null ? '---' : String(((Math.round(data.heading/10)*10+n*10)%360+360)%360).padStart(3,'0')}</b>)}</div><strong>{data.heading == null ? '---' : String(data.heading).padStart(3,'0')}°</strong></div>
-    <div className="pfd-footer"><span>BARO --.--</span><span>QNH</span><span>EXPERIMENTAL • NOT FOR REAL FLIGHT</span></div>
-  </div>;
-}
 
 export default function App() {
   const video = useRef(null), worker = useRef(null), stream = useRef(null), busy = useRef(false);

@@ -1,0 +1,112 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Camera, Settings2, Power, ScanLine } from 'lucide-react';
+import { createWorker } from 'tesseract.js';
+
+const defaults = {
+  speed: { x: 0.02, y: 0.30, w: 0.13, h: 0.12 },
+  altitude: { x: 0.83, y: 0.30, w: 0.15, h: 0.12 },
+  heading: { x: 0.43, y: 0.83, w: 0.14, h: 0.10 }
+};
+const clamp = (v) => Math.max(0, Math.min(1, Number(v) || 0));
+const parseNumber = (s) => {
+  const match = String(s).replace(/[OQ]/g, '0').replace(/[Il]/g, '1').match(/\d{2,5}/);
+  return match ? Number(match[0]) : null;
+};
+
+function Tape({ label, value, unit, side }) {
+  return <section className={`tape ${side}`}>
+    <div className="tape-label">{label}</div>
+    <div className="ticks">{[-2,-1,0,1,2].map((n) => <div className="tick" key={n}><span>{value == null ? '---' : String(Math.max(0, value + n * (label === 'ALTITUDE' ? 100 : 10))).padStart(label === 'ALTITUDE' ? 5 : 3, '0')}</span><i/></div>)}</div>
+    <div className="readout"><b>{value == null ? '---' : String(value).padStart(label === 'ALTITUDE' ? 5 : 3, '0')}</b><small>{unit}</small></div>
+  </section>;
+}
+function PFD({ data, live }) {
+  return <div className="pfd">
+    <div className="pfd-header"><b>ATC365</b><span>A320 PRIMARY FLIGHT DISPLAY</span><em className={live ? 'live' : ''}>{live ? 'LIVE INPUT' : 'STANDBY'}</em></div>
+    <Tape label="SPEED" value={data.speed} unit="KT" side="left"/>
+    <Tape label="ALTITUDE" value={data.altitude} unit="FT" side="right"/>
+    <div className="attitude"><div className="sky"/><div className="earth"/><div className="horizon"/>
+      <svg viewBox="0 0 300 90" className="aircraft" aria-label="Aircraft reference"><path d="M150 8 L155 39 L264 55 L264 65 L157 57 L160 78 L184 83 L184 88 L150 82 L116 88 L116 83 L140 78 L143 57 L36 65 L36 55 L145 39 Z" fill="#f2d34f" stroke="#111" strokeWidth="2"/></svg>
+      <span className="attitude-note">PITCH / ROLL NOT YET DECODED</span>
+    </div>
+    <div className="heading"><span>HEADING</span><div className="heading-strip">{[-3,-2,-1,0,1,2,3].map(n=><b key={n}>{data.heading == null ? '---' : String(((Math.round(data.heading/10)*10+n*10)%360+360)%360).padStart(3,'0')}</b>)}</div><strong>{data.heading == null ? '---' : String(data.heading).padStart(3,'0')}°</strong></div>
+    <div className="pfd-footer"><span>BARO --.--</span><span>QNH</span><span>EXPERIMENTAL • NOT FOR REAL FLIGHT</span></div>
+  </div>;
+}
+
+export default function App() {
+  const video = useRef(null), worker = useRef(null), stream = useRef(null), busy = useRef(false);
+  const [devices,setDevices] = useState([]), [device,setDevice] = useState('');
+  const [connected,setConnected] = useState(false), [status,setStatus] = useState('Selecteer OBS Virtual Camera.');
+  const [data,setData] = useState({speed:null,altitude:null,heading:null});
+  const [regions,setRegions] = useState(defaults), [interval,setIntervalValue] = useState(1200);
+  const [settings,setSettings] = useState(true);
+
+  async function refresh() {
+    try {
+      const permission = await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+      permission.getTracks().forEach(t=>t.stop());
+      const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+      setDevices(cams);
+      const obs = cams.find(d=>/obs|virtual camera/i.test(d.label));
+      if(obs) setDevice(obs.deviceId);
+      setStatus(cams.length + ' camera(s) gevonden.');
+    } catch { setStatus('Geen cameratoegang. Controleer Windows privacyinstellingen.'); }
+  }
+  useEffect(()=>{ refresh(); return ()=>{stream.current?.getTracks().forEach(t=>t.stop()); worker.current?.terminate();}; },[]);
+  async function connect() {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({video:{deviceId:device?{exact:device}:undefined},audio:false});
+      stream.current=s; video.current.srcObject=s; await video.current.play();
+      if(!worker.current) {
+        worker.current=await createWorker('eng');
+        await worker.current.setParameters({tessedit_char_whitelist:'0123456789'});
+      }
+      setConnected(true); setStatus('Camera verbonden. OCR wordt uitgevoerd.');
+    } catch(e) { setStatus('Verbinding mislukt: '+e.message); }
+  }
+  function disconnect() {
+    stream.current?.getTracks().forEach(t=>t.stop()); stream.current=null;
+    setConnected(false); setStatus('Camera losgekoppeld.');
+  }
+  useEffect(()=>{
+    if(!connected) return;
+    let cancelled=false;
+    const scan=async()=>{
+      if(cancelled || busy.current || !video.current?.videoWidth || !worker.current) return;
+      busy.current=true;
+      try {
+        const v=video.current, c=document.createElement('canvas'), ctx=c.getContext('2d');
+        c.width=v.videoWidth; c.height=v.videoHeight; ctx.drawImage(v,0,0);
+        const found={};
+        for(const key of ['speed','altitude','heading']) {
+          const r=regions[key], x=Math.round(r.x*c.width), y=Math.round(r.y*c.height);
+          const w=Math.max(2,Math.round(r.w*c.width)), h=Math.max(2,Math.round(r.h*c.height));
+          const crop=document.createElement('canvas'); crop.width=w*2; crop.height=h*2;
+          crop.getContext('2d').drawImage(c,x,y,w,h,0,0,w*2,h*2);
+          const result=await worker.current.recognize(crop);
+          found[key]=parseNumber(result.data.text);
+        }
+        if(!cancelled) setData(found);
+      } catch(e) { if(!cancelled) setStatus('OCR fout: '+e.message); }
+      finally { busy.current=false; }
+    };
+    const id=setInterval(scan,interval); scan();
+    return ()=>{cancelled=true;clearInterval(id);};
+  },[connected,regions,interval]);
+
+  const edit=(key,field,value)=>setRegions(old=>({...old,[key]:{...old[key],[field]:clamp(value)}}));
+  return <main className="app">
+    <header><div className="brand"><b>ATC365</b><span>A320 PFD • PTFS TRACKING</span></div><div className="head-actions"><i className={connected?'on':''}/>{connected?'CONNECTED':'STANDBY'}<button onClick={()=>setSettings(!settings)}><Settings2 size={17}/></button></div></header>
+    <div className="layout"><section className="main-display"><PFD data={data} live={connected}/><div className="status"><span><ScanLine size={14}/> OCR INPUT</span>{status}</div></section>
+    {settings&&<aside className="settings"><h2><Camera size={16}/> VIDEO INPUT</h2><label>Camera source</label>
+      <select value={device} onChange={e=>setDevice(e.target.value)}><option value="">Selecteer camera…</option>{devices.map(d=><option key={d.deviceId} value={d.deviceId}>{d.label||'Camera'}</option>)}</select>
+      <div className="actions"><button onClick={refresh}>Ververs</button>{connected?<button className="stop" onClick={disconnect}><Power size={14}/> Stop</button>:<button className="connect" onClick={connect}><Power size={14}/> Connect</button>}</div>
+      <hr/><h2><ScanLine size={16}/> OCR CALIBRATION</h2><p>Vul de relatieve positie in van de cijfers in de OBS-video. Waarden lopen van 0 tot 1.</p>
+      {Object.keys(regions).map(key=><div className="region" key={key}><b>{key==='speed'?'Snelheid':key==='altitude'?'Hoogte':'Koers'}</b><div>{['x','y','w','h'].map(f=><label key={f}>{f.toUpperCase()}<input type="number" min="0" max="1" step="0.01" value={regions[key][f]} onChange={e=>edit(key,f,e.target.value)}/></label>)}</div></div>)}
+      <label>OCR interval</label><select value={interval} onChange={e=>setIntervalValue(Number(e.target.value))}><option value="800">0,8 seconde</option><option value="1200">1,2 seconde</option><option value="2000">2 seconden</option><option value="3000">3 seconden</option></select>
+      <p className="note">OBS Studio → Start Virtual Camera. Zorg dat PTFS in de OBS-output zichtbaar is. Kalibreer de vakken op de snelheids-, hoogte- en koerscijfers. Pitch/roll wordt nog niet herkend.</p>
+    </aside>}</div>
+    <video ref={video} className="hidden" muted playsInline/><footer>ATC365 • EXPERIMENTAL SOFTWARE • NOT FOR REAL-WORLD FLIGHT</footer>
+  </main>;
+}

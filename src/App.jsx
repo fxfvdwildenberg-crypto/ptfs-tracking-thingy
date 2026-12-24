@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Settings2, Power, ScanLine } from 'lucide-react';
 import { createWorker } from 'tesseract.js';
+import { createClient } from '@supabase/supabase-js';
 
 const defaults = {
   speed: { x: 0.02, y: 0.30, w: 0.13, h: 0.12 },
@@ -41,6 +42,10 @@ export default function App() {
   const [data,setData] = useState({speed:null,altitude:null,heading:null});
   const [regions,setRegions] = useState(defaults), [interval,setIntervalValue] = useState(1200);
   const [settings,setSettings] = useState(true);
+  const [phoneCode,setPhoneCode] = useState('');
+  const [phoneStatus,setPhoneStatus] = useState('Niet verbonden');
+  const phoneChannel = useRef(null);
+  const supabaseRef = useRef(null);
 
   async function refresh() {
     try {
@@ -95,9 +100,33 @@ export default function App() {
     return ()=>{cancelled=true;clearInterval(id);};
   },[connected,regions,interval]);
 
+  async function startPhoneLink() {
+    const url=import.meta.env.VITE_SUPABASE_URL, key=import.meta.env.VITE_SUPABASE_ANON_KEY;
+    if(!url || !key) { setPhoneStatus('Supabase-config ontbreekt. Stel VITE_SUPABASE_URL en VITE_SUPABASE_ANON_KEY in.'); return; }
+    try {
+      if(phoneChannel.current && supabaseRef.current) await supabaseRef.current.removeChannel(phoneChannel.current);
+      const bytes=new Uint32Array(1); crypto.getRandomValues(bytes);
+      const code=String(10000000+(bytes[0]%90000000));
+      const client=createClient(url,key); supabaseRef.current=client;
+      const channel=client.channel('pfd-'+code,{config:{broadcast:{ack:true}}});
+      channel.subscribe(status=>{ if(status==='SUBSCRIBED') setPhoneStatus('Telefoonverbinding actief'); if(status==='CHANNEL_ERROR'||status==='TIMED_OUT') setPhoneStatus('Realtime-verbinding mislukt'); });
+      phoneChannel.current=channel; setPhoneCode(code); setPhoneStatus('Verbinden met realtime…');
+    } catch(e) { setPhoneStatus('Fout: '+e.message); }
+  }
+  async function stopPhoneLink() {
+    if(phoneChannel.current && supabaseRef.current) await supabaseRef.current.removeChannel(phoneChannel.current);
+    phoneChannel.current=null; setPhoneCode(''); setPhoneStatus('Niet verbonden');
+  }
+  useEffect(()=>{
+    if(!phoneChannel.current || !phoneCode) return;
+    phoneChannel.current.send({type:'broadcast',event:'telemetry',payload:{speed:data.speed,altitude:data.altitude,heading:data.heading,updatedAt:Date.now()}}).catch(()=>{});
+  },[data,phoneCode]);
+  useEffect(()=>()=>{ if(phoneChannel.current && supabaseRef.current) supabaseRef.current.removeChannel(phoneChannel.current); },[]);
+
   const edit=(key,field,value)=>setRegions(old=>({...old,[key]:{...old[key],[field]:clamp(value)}}));
   return <main className="app">
     <header><div className="brand"><b>ATC365</b><span>A320 PFD • PTFS TRACKING</span></div><div className="head-actions"><i className={connected?'on':''}/>{connected?'CONNECTED':'STANDBY'}<button onClick={()=>setSettings(!settings)}><Settings2 size={17}/></button></div></header>
+    <div className="phone-link"><div><b>PHONE LIVE LINK</b><span>{phoneStatus}</span></div>{phoneCode ? <><strong>{phoneCode}</strong><button onClick={()=>navigator.clipboard.writeText(phoneCode)}>Kopieer code</button><button className="stop" onClick={stopPhoneLink}>Stop</button></> : <button className="connect" onClick={startPhoneLink}>Maak telefooncode</button>}</div>
     <div className="layout"><section className="main-display"><PFD data={data} live={connected}/><div className="status"><span><ScanLine size={14}/> OCR INPUT</span>{status}</div></section>
     {settings&&<aside className="settings"><h2><Camera size={16}/> VIDEO INPUT</h2><label>Camera source</label>
       <select value={device} onChange={e=>setDevice(e.target.value)}><option value="">Selecteer camera…</option>{devices.map(d=><option key={d.deviceId} value={d.deviceId}>{d.label||'Camera'}</option>)}</select>

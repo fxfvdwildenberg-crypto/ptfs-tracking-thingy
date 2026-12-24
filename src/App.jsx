@@ -15,23 +15,25 @@ const parseNumber = (s) => {
 };
 
 function Tape({ label, value, unit, side }) {
-  return <section className={`tape ${side}`}>
-    <div className="tape-label">{label}</div>
-    <div className="ticks">{[-2,-1,0,1,2].map((n) => <div className="tick" key={n}><span>{value == null ? '---' : String(Math.max(0, value + n * (label === 'ALTITUDE' ? 100 : 10))).padStart(label === 'ALTITUDE' ? 5 : 3, '0')}</span><i/></div>)}</div>
-    <div className="readout"><b>{value == null ? '---' : String(value).padStart(label === 'ALTITUDE' ? 5 : 3, '0')}</b><small>{unit}</small></div>
+  const base = value == null ? 0 : Math.floor(value / (label === 'ALTITUDE' ? 100 : 10)) * (label === 'ALTITUDE' ? 100 : 10);
+  return <section className={`scale ${side}`}>
+    <div className="scale-title">{label === 'SPEED' ? 'SPEED' : 'ALT'}</div>
+    <div className="scale-window"><div className="scale-ticks">
+      {[-4,-3,-2,-1,0,1,2,3,4].map(n=><div className="scale-tick" key={n}><span>{value == null ? '—' : String(Math.max(0,base+n*(label==='ALTITUDE'?100:10))).padStart(label==='ALTITUDE'?5:3,'0')}</span><i/></div>)}
+    </div><div className="value-box">{value == null ? '---' : String(value).padStart(label==='ALTITUDE'?5:3,'0')}<small>{unit}</small></div></div>
+    {label==='ALTITUDE'&&<div className="baro">QNH <b>----</b></div>}
   </section>;
 }
 function PFD({ data, live }) {
   return <div className="pfd">
-    <div className="pfd-header"><b>ATC365</b><span>A320 PRIMARY FLIGHT DISPLAY</span><em className={live ? 'live' : ''}>{live ? 'LIVE INPUT' : 'STANDBY'}</em></div>
+    <div className="fma"><div><small>A/THR</small><b>---</b></div><div><small>FMA</small><b>---</b></div><div><small>AP / FD</small><b>---</b></div><div><small>DATA LINK</small><b className={live?'live':''}>{live?'LIVE':'STBY'}</b></div></div>
     <Tape label="SPEED" value={data.speed} unit="KT" side="left"/>
     <Tape label="ALTITUDE" value={data.altitude} unit="FT" side="right"/>
-    <div className="attitude"><div className="sky"/><div className="earth"/><div className="horizon"/>
-      <svg viewBox="0 0 300 90" className="aircraft" aria-label="Aircraft reference"><path d="M150 8 L155 39 L264 55 L264 65 L157 57 L160 78 L184 83 L184 88 L150 82 L116 88 L116 83 L140 78 L143 57 L36 65 L36 55 L145 39 Z" fill="#f2d34f" stroke="#111" strokeWidth="2"/></svg>
-      <span className="attitude-note">PITCH / ROLL NOT YET DECODED</span>
-    </div>
-    <div className="heading"><span>HEADING</span><div className="heading-strip">{[-3,-2,-1,0,1,2,3].map(n=><b key={n}>{data.heading == null ? '---' : String(((Math.round(data.heading/10)*10+n*10)%360+360)%360).padStart(3,'0')}</b>)}</div><strong>{data.heading == null ? '---' : String(data.heading).padStart(3,'0')}°</strong></div>
-    <div className="pfd-footer"><span>BARO --.--</span><span>QNH</span><span>EXPERIMENTAL • NOT FOR REAL FLIGHT</span></div>
+    <div className="attitude-window"><div className="attitude-clip"><div className="attitude-sky"/><div className="attitude-earth"/><div className="attitude-horizon"/>
+      <div className="pitch-ladder">{[-30,-20,-10,10,20,30].map(v=><div className="pitch-line" key={v} style={{top:`calc(50% + ${v*1.35}px)`}}><span>{Math.abs(v)}</span><i/><span>{Math.abs(v)}</span></div>)}</div>
+    </div><svg className="aircraft-symbol" viewBox="0 0 300 90" aria-label="Aircraft reference symbol"><path d="M150 14 L156 40 L270 54 L270 65 L158 58 L160 76 L183 82 L183 87 L150 82 L117 87 L117 82 L140 76 L142 58 L30 65 L30 54 L144 40 Z" fill="none" stroke="#f1d64b" strokeWidth="5" strokeLinejoin="round"/></svg><div className="attitude-warning">PITCH / ROLL DATA UNAVAILABLE</div></div>
+    <div className="heading"><span>HDG</span><div className="heading-strip">{[-3,-2,-1,0,1,2,3].map(n=><b key={n}>{data.heading==null?'—':String(((Math.round(data.heading/10)*10+n*10)%360+360)%360).padStart(3,'0')}</b>)}</div><strong>{data.heading==null?'---':String(data.heading).padStart(3,'0')}°</strong></div>
+    <div className="pfd-footer"><span>FD</span><span>LS</span><span>QNH ----</span><span>ATC365 / PTFS</span></div>
   </div>;
 }
 

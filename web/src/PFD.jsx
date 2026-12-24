@@ -21,7 +21,7 @@ function Attitude(){const marks=[-40,-30,-20,-10,10,20,30,40];return <g>
   </g>})}
  </g>
  <circle cx="500" cy="307" r="177" fill="none" stroke="#d8d8d4" strokeWidth="2"/>
- <!-- interrupted side arcs and side cut-outs, matching the compact Airbus attitude aperture -->
+
  <path d="M323 270 L340 270 L340 344 L323 344 M677 270 L660 270 L660 344 L677 344" fill="#000" stroke="#000" strokeWidth="7"/>
  <g fill="none" stroke="#f1f1ed" strokeWidth="2">
   <path d="M370 165 Q500 102 630 165"/>

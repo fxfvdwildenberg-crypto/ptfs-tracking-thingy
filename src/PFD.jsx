@@ -7,8 +7,32 @@ function Tape({x,y,w,h,value,step,unit,side='left',digits=3}) {
  <path d={side==='left'?'M'+(x+w-2)+' '+(center-22)+' h17 l13 22 -13 22 h-17 z':'M'+(x+2)+' '+(center-22)+' h-17 l-13 22 13 22 h17 z'} fill="#080a0b" stroke="#f4f4ef" strokeWidth="1.5"/>
  <text x={side==='left'?x+w-20:x+20} y={center+8} textAnchor={side==='left'?'end':'start'} className="pfd-current">{fmt(value,digits)}</text><text x={x+w/2} y={y-10} textAnchor="middle" className="pfd-label">{unit}</text></g>;
 }
-function Attitude(){const ys=[-40,-30,-20,-10,0,10,20,30,40];return <g><defs><clipPath id="attClip"><rect x="260" y="130" width="480" height="355"/></clipPath></defs><g clipPath="url(#attClip)"><rect x="260" y="130" width="480" height="355" fill="#0877b2"/><path d="M260 307 L740 307 L740 500 L260 500Z" fill="#8b6840"/><line x1="260" y1="307" x2="740" y2="307" stroke="#fff" strokeWidth="2.5"/>
- {ys.filter(n=>n!==0).map(n=>{const yy=307-n*5.2,half=n%20===0?48:25;return <g key={n} stroke="#fff" fill="none" strokeWidth="2"><line x1={500-half} y1={yy} x2={500+half} y2={yy}/><text x={500-half-12} y={yy+4} fill="#fff" stroke="none" fontSize="11" textAnchor="end">{Math.abs(n)}</text><text x={500+half+12} y={yy+4} fill="#fff" stroke="none" fontSize="11">{Math.abs(n)}</text></g>})}</g><rect x="260" y="130" width="480" height="355" fill="none" stroke="#f0f0eb" strokeWidth="2"/><g stroke="#f4d447" strokeWidth="5" fill="none" strokeLinecap="square"><path d="M500 293 v27 M500 307 h-86 q-24 0 -24 18 v7 M500 307 h86 q24 0 24 18 v7 M500 293 v-17"/></g><text x="500" y="468" textAnchor="middle" className="pfd-small">ATTITUDE NOT AVAILABLE FROM PTFS HUD</text></g>}
+function Attitude(){const marks=[-40,-30,-20,-10,10,20,30,40];return <g>
+ <defs><clipPath id="attClip"><circle cx="500" cy="307" r="177"/></clipPath></defs>
+ <g clipPath="url(#attClip)">
+  <rect x="310" y="117" width="380" height="380" fill="#087eb5"/>
+  <rect x="310" y="307" width="380" height="190" fill="#8a6038"/>
+  <line x1="310" y1="307" x2="690" y2="307" stroke="#fff" strokeWidth="2.4"/>
+  {marks.map(n=>{const yy=307-n*4.25,half=n%20===0?57:29;return <g key={n} stroke="#fff" fill="none" strokeWidth="2">
+   <line x1={500-half} y1={yy} x2={500+half} y2={yy}/>
+   <path d={'M'+(500-half)+' '+yy+' l8 -5 M'+(500+half)+' '+yy+' l-8 -5'}/>
+   <text x={500-half-12} y={yy+4} fill="#fff" stroke="none" fontSize="12" textAnchor="end">{Math.abs(n)}</text>
+   <text x={500+half+12} y={yy+4} fill="#fff" stroke="none" fontSize="12">{Math.abs(n)}</text>
+  </g>})}
+ </g>
+ <circle cx="500" cy="307" r="177" fill="none" stroke="#d8d8d4" strokeWidth="2"/>
+ <!-- interrupted side arcs and side cut-outs, matching the compact Airbus attitude aperture -->
+ <path d="M323 270 L340 270 L340 344 L323 344 M677 270 L660 270 L660 344 L677 344" fill="#000" stroke="#000" strokeWidth="7"/>
+ <g fill="none" stroke="#f1f1ed" strokeWidth="2">
+  <path d="M370 165 Q500 102 630 165"/>
+  <path d="M500 130 l-9 13 h18 z" fill="#f1f1ed"/>
+  <path d="M370 449 Q500 512 630 449"/>
+ </g>
+ <g stroke="#f4d447" strokeWidth="5" fill="none" strokeLinecap="square">
+  <path d="M500 292 v30 M500 307 h-82 q-24 0 -24 18 v7 M500 307 h82 q24 0 24 18 v7"/>
+ </g>
+ <text x="500" y="466" textAnchor="middle" className="pfd-small">ATTITUDE DATA UNAVAILABLE</text>
+ </g>}
 export default function PFD({data={},live=false}){const heading=data.heading==null?null:Math.round(data.heading)%360;return <div className="airbus-pfd"><svg viewBox="0 0 1000 650" role="img" aria-label="Airbus A320 style primary flight display"><rect width="1000" height="650" fill="#000"/>
  <g className="pfd-fma"><rect x="270" y="24" width="460" height="78" fill="none" stroke="#ddd" strokeWidth="1.5"/>{[0,1,2,3].map(i=><line key={i} x1={385+i*115} y1="24" x2={385+i*115} y2="102" stroke="#777"/>)}<text x="327" y="48" textAnchor="middle">THRUST</text><text x="442" y="48" textAnchor="middle">SPEED</text><text x="557" y="48" textAnchor="middle">LATERAL</text><text x="672" y="48" textAnchor="middle">VERTICAL</text><text x="327" y="78" textAnchor="middle" className="pfd-green">MAN</text><text x="442" y="78" textAnchor="middle" className="pfd-green">---</text><text x="557" y="78" textAnchor="middle" className="pfd-green">HDG</text><text x="672" y="78" textAnchor="middle" className="pfd-green">---</text></g>
  <Tape x={95} y={155} w={125} h={335} value={data.speed} step={10} unit=" knots" side="left" digits={3}/><Tape x={780} y={155} w={125} h={335} value={data.altitude} step={100} unit=" feet" side="right" digits={5}/><Attitude/>

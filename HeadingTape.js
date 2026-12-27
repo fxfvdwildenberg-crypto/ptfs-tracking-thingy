@@ -9,8 +9,8 @@
  *   - Track indicator (green diamond)
  */
 
-import { SimState } from '../state/SimState.js';
-import { normalizeHeading, clamp } from '../utils/MathUtils.js';
+import { SimState } from './SimState.js';
+import { normalizeHeading, clamp } from './MathUtils.js';
 
 const PX_PER_DEG = 5.5;  // pixels per degree
 

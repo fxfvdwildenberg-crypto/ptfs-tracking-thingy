@@ -4,8 +4,8 @@
  * Shows a needle and digital V/S readout.
  */
 
-import { SimState } from '../state/SimState.js';
-import { clamp } from '../utils/MathUtils.js';
+import { SimState } from './SimState.js';
+import { clamp } from './MathUtils.js';
 
 export function renderVSI(ctx, l) {
   const s = SimState;

@@ -16,15 +16,33 @@ const parseNumber = (s) => {
 function Tape({ label, value, unit, side }) {
   return <section className={`tape ${side}`}>
     <div className="tape-label">{label}</div>
-    <div className="ticks">{[-2,-1,0,1,2].map((n) => <div className="tick" key={n}><span>{value == null ? '---' : String(Math.max(0, value + n * (label === 'ALTITUDE' ? 100 : 10))).padStart(label === 'ALTITUDE' ? 5 : 3, '0')}</span><i/></div>)}</div>
-    <div className="readout"><b>{value == null ? '---' : String(value).padStart(label === 'ALTITUDE' ? 5 : 3, '0')}</b><small>{unit}</small></div>
+    <div className="ticks">{[-2,-1,0,1,2].map((n) => <div className="tick" key={n}><span>{value == null ? '---' : String(Math.max(0, value + n * 10)).padStart(3, '0')}</span><i/></div>)}</div>
+    <div className="readout"><b>{value == null ? '---' : String(value).padStart(3, '0')}</b><small>{unit}</small></div>
+  </section>;
+}
+
+function AltitudeTape({ value }) {
+  const base = value == null ? 0 : Math.floor(value / 100) * 100;
+  const fraction = value == null ? 0 : (value - base) / 100;
+  const rows = Array.from({ length: 9 }, (_, i) => base + (4 - i) * 100);
+  return <section className="altitude-tape">
+    <div className="tape-label">ALTITUDE</div>
+    <div className="alt-scale" style={{ '--fraction': fraction }}>
+      {rows.map((altitude, i) => <div className="alt-row" key={i}>
+        <span>{value == null ? '---' : String(altitude).padStart(5, '0')}</span><i />
+      </div>)}
+    </div>
+    <div className="alt-readout">
+      <b>{value == null ? '-----' : String(value).padStart(5, '0')}</b>
+      <small>FT</small>
+    </div>
   </section>;
 }
 function PFD({ data, live }) {
   return <div className="pfd">
     <div className="pfd-header"><b>ATC365</b><span>A320 PRIMARY FLIGHT DISPLAY</span><em className={live ? 'live' : ''}>{live ? 'LIVE INPUT' : 'STANDBY'}</em></div>
     <Tape label="SPEED" value={data.speed} unit="KT" side="left"/>
-    <Tape label="ALTITUDE" value={data.altitude} unit="FT" side="right"/>
+    <AltitudeTape value={data.altitude}/>
     <div className="attitude"><div className="sky"/><div className="earth"/><div className="horizon"/>
       <svg viewBox="0 0 300 90" className="aircraft" aria-label="Aircraft reference"><path d="M150 8 L155 39 L264 55 L264 65 L157 57 L160 78 L184 83 L184 88 L150 82 L116 88 L116 83 L140 78 L143 57 L36 65 L36 55 L145 39 Z" fill="#f2d34f" stroke="#111" strokeWidth="2"/></svg>
       <span className="attitude-note">PITCH / ROLL NOT YET DECODED</span>

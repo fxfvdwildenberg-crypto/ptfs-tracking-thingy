@@ -12,8 +12,8 @@
  *   - Sideslip indicator (beta ball)
  */
 
-import { SimState } from '../state/SimState.js';
-import { clamp, deg2rad } from '../utils/MathUtils.js';
+import { SimState } from './SimState.js';
+import { clamp, deg2rad } from './MathUtils.js';
 
 // Pixels per degree of pitch (how far the horizon moves vertically)
 const PX_PER_DEG = 8.5;

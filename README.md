@@ -20,3 +20,8 @@ Start in OBS **Virtual Camera**. Selecteer daarna OBS Virtual Camera in de app e
 
 ## Techniek
 Electron, Vite, React, Tesseract.js, HTML/CSS/SVG.
+
+
+## Altitude tape attribution
+
+The moving altitude tape is an original implementation based on the visual conventions described in the [A320 Home Cockpit project](https://github.com/onatcakici/a320homecockpit), which is released under the MIT licence. This project reuses the general display concept, not its source files. See the upstream repository's `LICENSE` for its copyright and licence notice.

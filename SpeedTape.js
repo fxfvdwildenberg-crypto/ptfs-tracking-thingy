@@ -11,8 +11,8 @@
  *   - Selected speed bug
  */
 
-import { SimState } from '../state/SimState.js';
-import { clamp } from '../utils/MathUtils.js';
+import { SimState } from './SimState.js';
+import { clamp } from './MathUtils.js';
 
 const PX_PER_KT = 4.5;   // pixels per knot of tape travel
 

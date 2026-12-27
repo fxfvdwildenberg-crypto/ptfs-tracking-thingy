@@ -20,4 +20,4 @@ The phone page subscribes to the broadcast topic `pfd-<8 digit code>` and listen
 
 ## Altitude display reference
 
-The altitude tape now uses an Airbus-style moving scale and green digital altitude window, informed by the visual conventions in the [A320 Home Cockpit project](https://github.com/onatcakici/a320homecockpit). The implementation here is original; no source files from that project are copied. The upstream project is MIT-licensed.
+The altitude tape uses the original `altTape()` canvas drawing routine from [onatcakici/a320homecockpit](https://github.com/onatcakici/a320homecockpit), adapted to this app's PTFS telemetry fields. The upstream project is MIT-licensed. Copyright (c) 2026 Onat Cakici. The MIT copyright and permission notice is included in `src/PFD.jsx`.

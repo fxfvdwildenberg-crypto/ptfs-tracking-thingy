@@ -16,8 +16,8 @@
  *   Amber  = warning / degraded
  */
 
-import { SimState } from '../state/SimState.js';
-import { fmtHdg, fmtAlt, fmtVS } from '../utils/MathUtils.js';
+import { SimState } from './SimState.js';
+import { fmtHdg, fmtAlt, fmtVS } from './MathUtils.js';
 
 export function renderFMA(ctx, l) {
   const s = SimState;

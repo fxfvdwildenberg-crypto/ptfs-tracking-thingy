@@ -1,3 +1,389 @@
-<!doctype html>
-<html lang="nl"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>ATC365 A320 PFD</title></head>
-<body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A320 Simulator</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0a0a0a;
+      color: #e0e0e0;
+      font-family: 'Courier New', monospace;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Top bar ── */
+    #top-bar {
+      background: #111;
+      border-bottom: 1px solid #2a2a2a;
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-shrink: 0;
+    }
+
+    #top-bar .title {
+      color: #00e0ff;
+      font-size: 13px;
+      letter-spacing: 0.15em;
+      font-weight: bold;
+    }
+
+    #top-bar .phase-badge {
+      font-size: 11px;
+      padding: 2px 10px;
+      border-radius: 3px;
+      background: #1a3a1a;
+      color: #00ff88;
+      border: 1px solid #00ff4422;
+      letter-spacing: 0.1em;
+    }
+
+    #atc-log {
+      font-size: 11px;
+      color: #88aacc;
+      margin-left: auto;
+      letter-spacing: 0.05em;
+    }
+
+    /* ── Main simulator area ── */
+    #sim-container {
+      display: flex;
+      flex: 1;
+      gap: 4px;
+      padding: 4px;
+      overflow: hidden;
+    }
+
+    /* ── PFD panel ── */
+    #pfd-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 0 0 420px;
+    }
+
+    #pfd-label {
+      font-size: 10px;
+      color: #556;
+      letter-spacing: 0.2em;
+      text-align: center;
+      padding: 2px 0;
+    }
+
+    #pfd-canvas {
+      background: #000;
+      border: 1px solid #222;
+      border-radius: 4px;
+      display: block;
+    }
+
+    /* ── Map + Altitude strip panel ── */
+    #map-panel {
+      display: flex;
+      flex: 1;
+      gap: 4px;
+    }
+
+    #map-wrap {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 4px;
+    }
+
+    #map-label {
+      font-size: 10px;
+      color: #556;
+      letter-spacing: 0.2em;
+      text-align: center;
+      padding: 2px 0;
+    }
+
+    #map-canvas {
+      background: #080f08;
+      border: 1px solid #222;
+      border-radius: 4px;
+      flex: 1;
+      display: block;
+    }
+
+    /* ── Altitude strip ── */
+    #alt-strip-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 0 0 64px;
+    }
+
+    #alt-label {
+      font-size: 10px;
+      color: #556;
+      letter-spacing: 0.2em;
+      text-align: center;
+      padding: 2px 0;
+    }
+
+    #alt-canvas {
+      background: #000;
+      border: 1px solid #222;
+      border-radius: 4px;
+      flex: 1;
+      display: block;
+    }
+
+    /* ── Bottom bar: Autopilot panel ── */
+    #bottom-bar {
+      background: #111;
+      border-top: 1px solid #2a2a2a;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      flex-shrink: 0;
+    }
+
+    .ap-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .ap-group label {
+      font-size: 10px;
+      color: #778;
+      letter-spacing: 0.15em;
+    }
+
+    .ap-group .ap-value {
+      font-size: 16px;
+      color: #00e0ff;
+      font-weight: bold;
+      min-width: 60px;
+      text-align: center;
+    }
+
+    .ap-group .ap-controls {
+      display: flex;
+      gap: 4px;
+    }
+
+    .ap-btn {
+      background: #1a1a2a;
+      border: 1px solid #334;
+      color: #aab;
+      font-size: 14px;
+      width: 24px;
+      height: 24px;
+      border-radius: 3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      transition: background 0.1s;
+    }
+
+    .ap-btn:hover {
+      background: #2a2a3a;
+      color: #00e0ff;
+    }
+
+    .ap-btn:active {
+      background: #003344;
+    }
+
+    #ap-master {
+      padding: 6px 20px;
+      background: #0a1a0a;
+      border: 1px solid #00ff4433;
+      border-radius: 4px;
+      color: #00ff88;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    #ap-master.engaged {
+      background: #003300;
+      border-color: #00ff44;
+      box-shadow: 0 0 8px #00ff4422;
+    }
+
+    #ap-master:hover {
+      background: #001a00;
+    }
+
+    .sep {
+      width: 1px;
+      height: 40px;
+      background: #222;
+    }
+
+    #throttle-quadrant {
+      margin-left: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    #throttle-quadrant label {
+      font-size: 10px;
+      color: #778;
+      letter-spacing: 0.15em;
+    }
+    #throttle-wrap {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    #throttle-track {
+      width: 22px;
+      height: 80px;
+      background: #0a0a14;
+      border: 1px solid #334;
+      border-radius: 3px;
+      position: relative;
+    }
+    #throttle-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: linear-gradient(to top, #00cc44, #aaff44);
+      border-radius: 2px;
+      pointer-events: none;
+    }
+    #throttle-handle {
+      position: absolute;
+      left: -5px;
+      width: calc(100% + 10px);
+      height: 7px;
+      background: #ccd;
+      border-radius: 2px;
+      cursor: ns-resize;
+    }
+    #throttle-pct {
+      font-size: 20px;
+      font-weight: bold;
+      color: #00ff88;
+      min-width: 48px;
+      text-align: left;
+      line-height: 1;
+    }
+    #throttle-pct .pct-unit {
+      font-size: 11px;
+      color: #556;
+    }
+    .thr-key-hint {
+      font-size: 9px;
+      color: #445;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top status bar -->
+  <div id="top-bar">
+    <div class="title">A320 SIM  //  OAL304</div>
+    <div class="phase-badge" id="phase-display">TAKEOFF</div>
+    <div id="atc-log">ATC: Stand by...</div>
+  </div>
+
+  <!-- Main three-panel area -->
+  <div id="sim-container">
+
+    <!-- LEFT: PFD -->
+    <div id="pfd-panel">
+      <div id="pfd-label">PFD — PRIMARY FLIGHT DISPLAY</div>
+      <canvas id="pfd-canvas" width="420" height="520"></canvas>
+    </div>
+
+    <!-- RIGHT: Map + Altitude strip -->
+    <div id="map-panel">
+      <div id="map-wrap">
+        <div id="map-label">NAVIGATION DISPLAY — TOP DOWN</div>
+        <canvas id="map-canvas"></canvas>
+      </div>
+      <div id="alt-strip-wrap">
+        <div id="alt-label">ALT</div>
+        <canvas id="alt-canvas" width="64"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom: Autopilot panel -->
+  <div id="bottom-bar">
+
+    <button id="ap-master" onclick="window.toggleAP()">AP1 OFF</button>
+
+    <div class="sep"></div>
+
+    <div class="ap-group">
+      <label>HDG</label>
+      <div class="ap-value" id="hdg-display">270°</div>
+      <div class="ap-controls">
+        <button class="ap-btn" onclick="window.adjustAP('hdg',-10)">«</button>
+        <button class="ap-btn" onclick="window.adjustAP('hdg',-1)">‹</button>
+        <button class="ap-btn" onclick="window.adjustAP('hdg',+1)">›</button>
+        <button class="ap-btn" onclick="window.adjustAP('hdg',+10)">»</button>
+      </div>
+    </div>
+
+    <div class="ap-group">
+      <label>ALT</label>
+      <div class="ap-value" id="alt-display">10000</div>
+      <div class="ap-controls">
+        <button class="ap-btn" onclick="window.adjustAP('alt',-1000)">«</button>
+        <button class="ap-btn" onclick="window.adjustAP('alt',-100)">‹</button>
+        <button class="ap-btn" onclick="window.adjustAP('alt',+100)">›</button>
+        <button class="ap-btn" onclick="window.adjustAP('alt',+1000)">»</button>
+      </div>
+    </div>
+
+    <div class="ap-group">
+      <label>V/S</label>
+      <div class="ap-value" id="vs-display">+0</div>
+      <div class="ap-controls">
+        <button class="ap-btn" onclick="window.adjustAP('vs',-500)">«</button>
+        <button class="ap-btn" onclick="window.adjustAP('vs',-100)">‹</button>
+        <button class="ap-btn" onclick="window.adjustAP('vs',+100)">›</button>
+        <button class="ap-btn" onclick="window.adjustAP('vs',+500)">»</button>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <!-- Throttle quadrant -->
+    <div id="throttle-quadrant">
+      <label>THR</label>
+      <div id="throttle-wrap">
+        <div id="throttle-track">
+          <div id="throttle-fill" style="height:0%"></div>
+          <div id="throttle-handle" style="bottom: calc(0% - 3px)"></div>
+        </div>
+        <div id="throttle-pct">0<span class="pct-unit">%</span></div>
+      </div>
+      <div class="thr-key-hint">W / S</div>
+    </div>
+
+  </div>
+
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

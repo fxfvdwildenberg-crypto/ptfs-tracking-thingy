@@ -17,3 +17,7 @@ Enable Realtime in the Supabase project. Do not put a service-role key in Vercel
 `npm install` then `npm run dev`.
 
 The phone page subscribes to the broadcast topic `pfd-<8 digit code>` and listens for the `telemetry` event. This is a prototype pairing mechanism, not strong authentication; use a random code and do not post it publicly.
+
+## Altitude display reference
+
+The altitude tape now uses an Airbus-style moving scale and green digital altitude window, informed by the visual conventions in the [A320 Home Cockpit project](https://github.com/onatcakici/a320homecockpit). The implementation here is original; no source files from that project are copied. The upstream project is MIT-licensed.

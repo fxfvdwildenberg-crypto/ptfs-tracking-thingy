@@ -14,3 +14,7 @@
 .pfd-small{fill:#b8c0c5;font-size:11px;letter-spacing:1px}
 .instrument-panel{padding:0!important;background:#000!important;border:1px solid #333!important;border-radius:0!important}
 @media(max-width:600px){.airbus-pfd{border-width:2px}.pfd-scale{font-size:20px}.pfd-current{font-size:27px}}
+
+/* Airbus-style altitude window: grey background with green digital readout */
+.pfd-alt-current{fill:#8cff8f;font-size:25px;font-weight:700;font-family:Arial,sans-serif;letter-spacing:1px}
+.pfd-alt-unit{fill:#17231b;font-size:11px;font-weight:700}

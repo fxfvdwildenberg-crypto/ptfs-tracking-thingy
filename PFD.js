@@ -137,14 +137,14 @@ export function renderPFDToContext(targetCtx, data = {}) {
   SimState.ias = numberOr(data.speed, 0);
   SimState.altitude = numberOr(data.altitude, 0);
   SimState.heading = ((heading % 360) + 360) % 360;
-  SimState.track = SimState.heading;
+  SimState.track = Number.isFinite(Number(data.track)) ? Number(data.track) : Number.NaN;
   SimState.vs = numberOr(data.verticalSpeed, 0);
   SimState.pitch = numberOr(data.pitch, 0);
   SimState.bank = numberOr(data.bank, 0);
   SimState.targetAlt = Number.isFinite(Number(data.selectedAltitude)) && data.selectedAltitude !== null
     ? Number(data.selectedAltitude) : null;
   SimState.targetHdg = Number.isFinite(Number(data.selectedHeading))
-    ? Number(data.selectedHeading) : SimState.heading;
+    ? Number(data.selectedHeading) : Number.NaN;
   SimState.qnh = numberOr(data.qnh, 1013);
   SimState.mach = SimState.ias / 660;
   SimState.fd1 = false;
@@ -152,8 +152,8 @@ export function renderPFDToContext(targetCtx, data = {}) {
   SimState.ap1 = false;
   SimState.ap2 = false;
   SimState.athr = false;
-  SimState.thrMode = 'MAN';
-  SimState.latMode = 'HDG';
+  SimState.thrMode = '---';
+  SimState.latMode = '---';
   SimState.vertMode = '---';
   SimState.latArmed = '';
   SimState.vertArmed = '';

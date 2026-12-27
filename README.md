@@ -32,3 +32,8 @@ Er is nu ook een Vercel-webapp in `web/`. Zie [LIVE-DASHBOARD-SETUP.md](LIVE-DAS
 5. In de desktopapp klik je op **Maak telefooncode**. Open de Vercel-site op je telefoon en voer de 8 cijfers in.
 
 De telefoonpagina toont momenteel de OCR-waarden voor IAS, altitude en heading. Pitch/roll worden nog niet uitgelezen.
+
+
+## Altitude display reference
+
+The altitude tape now uses an Airbus-style moving scale and green digital altitude window, informed by the visual conventions in the [A320 Home Cockpit project](https://github.com/onatcakici/a320homecockpit). The implementation here is original; no source files from that project are copied. The upstream project is MIT-licensed.

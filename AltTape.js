@@ -9,8 +9,8 @@
  *   - Metric alt display (optional, below readout)
  */
 
-import { SimState } from '../state/SimState.js';
-import { clamp } from '../utils/MathUtils.js';
+import { SimState } from './SimState.js';
+import { clamp } from './MathUtils.js';
 
 const PX_PER_FT = 0.045;  // pixels per foot
 
@@ -65,23 +65,24 @@ export function renderAltTape(ctx, l) {
   }
 
   // ── Selected altitude bug ─────────────────────────────────────
-  const selAltY = cy + (alt - s.targetAlt) * PX_PER_FT;
-  if (selAltY >= y && selAltY <= y + h) {
-    ctx.strokeStyle = '#00ffff';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(x, selAltY);
-    ctx.lineTo(x + w, selAltY);
-    ctx.stroke();
+  if (Number.isFinite(s.targetAlt)) {
+    const selAltY = cy + (alt - s.targetAlt) * PX_PER_FT;
+    if (selAltY >= y && selAltY <= y + h) {
+      ctx.strokeStyle = '#00ffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, selAltY);
+      ctx.lineTo(x + w, selAltY);
+      ctx.stroke();
 
-    // Triangle bug on left side
-    ctx.fillStyle = '#00ffff';
-    ctx.beginPath();
-    ctx.moveTo(x, selAltY - 6);
-    ctx.lineTo(x + 10, selAltY);
-    ctx.lineTo(x, selAltY + 6);
-    ctx.closePath();
-    ctx.fill();
+      ctx.fillStyle = '#00ffff';
+      ctx.beginPath();
+      ctx.moveTo(x, selAltY - 6);
+      ctx.lineTo(x + 10, selAltY);
+      ctx.lineTo(x, selAltY + 6);
+      ctx.closePath();
+      ctx.fill();
+    }
   }
 
   ctx.restore();
@@ -107,10 +108,12 @@ export function renderAltTape(ctx, l) {
   ctx.fillText(altStr, x + w / 2, boxY + boxH - 6);
 
   // ── Selected altitude digital readout (above tape) ────────────
-  ctx.font = 'bold 13px "Courier New"';
-  ctx.fillStyle = '#00ffff';
-  ctx.textAlign = 'center';
-  ctx.fillText(String(s.targetAlt), x + w / 2, y - 8);
+  if (Number.isFinite(s.targetAlt)) {
+    ctx.font = 'bold 13px "Courier New"';
+    ctx.fillStyle = '#00ffff';
+    ctx.textAlign = 'center';
+    ctx.fillText(String(s.targetAlt), x + w / 2, y - 8);
+  }
 
   ctx.restore();
 }
